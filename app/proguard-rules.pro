@@ -30,6 +30,7 @@
 -dontwarn retrofit2.**
 
 # WebView JS Bridge
+-keep class com.cryptodivpro.app.ui.chart.ChartJsBridge { *; }
 -keepclassmembers class com.cryptodivpro.app.ui.chart.** {
     @android.webkit.JavascriptInterface <methods>;
 }

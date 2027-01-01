@@ -1,7 +1,10 @@
 package com.cryptodivpro.app.ui.chart
 
 import android.annotation.SuppressLint
+import android.view.ViewGroup
+import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -49,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,6 +60,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.webkit.WebViewAssetLoader
@@ -65,12 +70,18 @@ import com.cryptodivpro.app.ui.theme.CryptoDivColors
 import com.cryptodivpro.quant.model.DivergenceType
 import com.cryptodivpro.quant.model.Timeframe
 
-private class ChartJsBridge(
+class ChartJsBridge(
     private val onReady: () -> Unit,
+    private val onError: (String) -> Unit,
 ) {
     @JavascriptInterface
     fun onChartReady() {
         onReady()
+    }
+
+    @JavascriptInterface
+    fun onChartError(message: String) {
+        onError(message)
     }
 }
 
@@ -84,6 +95,7 @@ fun ChartScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var chartReady by remember { mutableStateOf(false) }
+    var jsError by remember { mutableStateOf<String?>(null) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
     LaunchedEffect(symbol, timeframe) {
@@ -104,13 +116,15 @@ fun ChartScreen(
             .background(CryptoDivColors.Background),
     ) {
         // Top Toolbar: Symbol, Timeframes, Theme Toggle, Replay Toggle
-        ChartToolbar(
-            state = state,
-            onTimeframeSelected = viewModel::selectTimeframe,
-            onToggleTheme = viewModel::toggleBackgroundTheme,
-            onToggleBoxes = viewModel::togglePositionBoxes,
-            onToggleReplay = viewModel::toggleReplayMode,
-        )
+        Box(modifier = Modifier.zIndex(2f)) {
+            ChartToolbar(
+                state = state,
+                onTimeframeSelected = viewModel::selectTimeframe,
+                onToggleTheme = viewModel::toggleBackgroundTheme,
+                onToggleBoxes = viewModel::togglePositionBoxes,
+                onToggleReplay = viewModel::toggleReplayMode,
+            )
+        }
 
         // Latest confirmed signal banner (shows non-repainting confirmation delay)
         state.latestSignal?.let { sig ->
@@ -141,46 +155,71 @@ fun ChartScreen(
             }
         }
 
-        // Chart WebView (always LTR)
+        // Chart WebView (always LTR, strictly clipped to its weighted container)
         Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .clipToBounds(),
         ) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 AndroidView(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clipToBounds(),
                     factory = { ctx ->
                         val assetLoader = WebViewAssetLoader.Builder()
                             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(ctx))
                             .build()
 
                         WebView(ctx).apply {
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                            )
                             setBackgroundColor(android.graphics.Color.parseColor(state.backgroundHex))
                             settings.javaScriptEnabled = true
-                            settings.domStorageEnabled = false
+                            settings.domStorageEnabled = true
                             settings.allowFileAccess = false
                             settings.allowContentAccess = false
                             settings.builtInZoomControls = false
                             settings.displayZoomControls = false
 
                             addJavascriptInterface(
-                                ChartJsBridge(onReady = {
-                                    post { chartReady = true }
-                                }),
+                                ChartJsBridge(
+                                    onReady = { post { chartReady = true } },
+                                    onError = { err -> post { jsError = err } },
+                                ),
                                 "CryptoDivAndroid",
                             )
+
+                            webChromeClient = object : WebChromeClient() {
+                                override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
+                                    if (consoleMessage.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                                        post { jsError = consoleMessage.message() }
+                                    }
+                                    return super.onConsoleMessage(consoleMessage)
+                                }
+                            }
 
                             webViewClient = object : WebViewClient() {
                                 override fun shouldInterceptRequest(
                                     view: WebView,
                                     request: WebResourceRequest,
                                 ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
+
+                                override fun onPageFinished(view: WebView, url: String?) {
+                                    super.onPageFinished(view, url)
+                                    post { chartReady = true }
+                                }
                             }
 
                             loadUrl("https://appassets.androidplatform.net/assets/chart/index.html")
                             webViewRef = this
                         }
+                    },
+                    update = { wv ->
+                        wv.setBackgroundColor(android.graphics.Color.parseColor(state.backgroundHex))
                     },
                     onRelease = { wv ->
                         webViewRef = null
@@ -201,23 +240,35 @@ fun ChartScreen(
                 }
             }
 
-            if (state.freshness == DataFreshness.ERROR ||
+            val visibleError = jsError ?: if (state.freshness == DataFreshness.ERROR ||
                 (state.freshness == DataFreshness.OFFLINE && state.renderPayloadJson == null)
             ) {
+                state.errorMessage ?: stringResource(R.string.status_error)
+            } else {
+                null
+            }
+
+            if (visibleError != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(CryptoDivColors.Background.copy(alpha = 0.85f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(16.dp),
+                    ) {
                         Text(
-                            text = state.errorMessage ?: stringResource(R.string.status_error),
+                            text = visibleError,
                             color = CryptoDivColors.Bear,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Spacer(Modifier.height(8.dp))
-                        TextButton(onClick = { viewModel.loadChart(state.symbol, state.timeframe) }) {
+                        TextButton(onClick = {
+                            jsError = null
+                            viewModel.loadChart(state.symbol, state.timeframe)
+                        }) {
                             Text(stringResource(R.string.action_retry), color = CryptoDivColors.Accent)
                         }
                     }

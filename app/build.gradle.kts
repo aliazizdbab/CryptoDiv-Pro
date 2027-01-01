@@ -6,8 +6,8 @@ plugins {
     alias(libs.plugins.hilt.android)
 }
 
-val appVersionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 10001
-val appVersionName = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.0.1"
+val appVersionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 10002
+val appVersionName = (project.findProperty("versionName") as String?)?.takeIf { it.isNotBlank() } ?: "1.0.2"
 
 android {
     namespace = "com.cryptodivpro.app"
