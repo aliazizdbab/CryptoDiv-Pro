@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CryptoDiv Pro Chart</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #131722;
+      color: #EAECEF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+    }
+    #chart-root {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    #legend {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      right: 64px;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      align-items: center;
+      font-size: 11px;
+      line-height: 1.3;
+      background: rgba(19, 23, 34, 0.72);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .leg-sym { font-weight: 700; color: #F0B90B; }
+    .leg-lbl { color: #848E9C; margin-right: 2px; }
+    .leg-val { color: #EAECEF; font-weight: 500; }
+    .leg-up { color: #089981; font-weight: 600; }
+    .leg-down { color: #F23645; font-weight: 600; }
+    #tv-credit {
+      position: absolute;
+      bottom: 4px;
+      left: 8px;
+      z-index: 10;
+      font-size: 10px;
+      color: #848E9C;
+      pointer-events: auto;
+    }
+    #tv-credit a {
+      color: #848E9C;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="chart-root">
+    <div id="legend"></div>
+    <div id="tv-credit">
+      <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView</a>
+    </div>
+  </div>
+  <script src="lightweight-charts.standalone.production.js"></script>
+  <script src="chart.js"></script>
+</body>
+</html>

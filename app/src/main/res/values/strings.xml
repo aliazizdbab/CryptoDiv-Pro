@@ -66,4 +66,12 @@
     <string name="watchlist_toggle_pin">Pin to top</string>
     <string name="watchlist_toggle_bell">Toggle divergence alerts</string>
     <string name="watchlist_drag_reorder">Long-press and drag to reorder</string>
+
+    <string name="chart_replay">Replay</string>
+    <string name="chart_toggle_bg">Toggle chart background</string>
+    <string name="chart_replay_no_future">Replay mode: indicators &amp; signals never see future candles</string>
+    <string name="chart_replay_prev">Step backward</string>
+    <string name="chart_replay_next">Step forward</string>
+    <string name="chart_replay_play_pause">Play or pause replay</string>
+    <string name="chart_latest_signal_banner">Confirmed %1$s %2$s (delay: +%3$d bars)</string>
 </resources>

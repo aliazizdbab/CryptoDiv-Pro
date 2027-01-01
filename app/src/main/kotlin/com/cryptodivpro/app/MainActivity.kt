@@ -37,6 +37,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.cryptodivpro.app.ui.chart.ChartScreen
 import com.cryptodivpro.app.ui.scanner.ScannerScreen
 import com.cryptodivpro.app.ui.settings.SettingsScreen
 import com.cryptodivpro.app.ui.theme.CryptoDivColors
@@ -122,6 +123,12 @@ private fun CryptoDivRootScreen(
                     selectedTimeframeName = timeframe.name
                     selectedTab = 1
                 },
+                modifier = Modifier.padding(innerPadding),
+            )
+
+            1 -> ChartScreen(
+                symbol = selectedSymbol,
+                timeframe = Timeframe.valueOf(selectedTimeframeName),
                 modifier = Modifier.padding(innerPadding),
             )
 

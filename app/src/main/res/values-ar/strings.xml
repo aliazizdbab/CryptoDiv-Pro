@@ -66,4 +66,12 @@
     <string name="watchlist_toggle_pin">تثبيت في الأعلى</string>
     <string name="watchlist_toggle_bell">تفعيل أو إيقاف التنبيه</string>
     <string name="watchlist_drag_reorder">اضغط مطولاً واسحب لإعادة الترتيب</string>
+
+    <string name="chart_replay">إعادة</string>
+    <string name="chart_toggle_bg">تبديل خلفية الشارت</string>
+    <string name="chart_replay_no_future">وضع الإعادة: المؤشرات والإشارات لا ترى أي شمعة مستقبلية</string>
+    <string name="chart_replay_prev">الشمعة السابقة</string>
+    <string name="chart_replay_next">الشمعة التالية</string>
+    <string name="chart_replay_play_pause">تشغيل أو إيقاف الإعادة</string>
+    <string name="chart_latest_signal_banner">إشارة مؤكدة %1$s %2$s (تأخير التأكيد: +%3$d شموع)</string>
 </resources>
