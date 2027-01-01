@@ -45,8 +45,26 @@ interface WatchlistDao {
     @Query("SELECT * FROM watchlist ORDER BY isPinned DESC, sortOrder ASC")
     fun observeAll(): Flow<List<WatchlistEntity>>
 
+    @Query("SELECT * FROM watchlist WHERE symbol = :symbol LIMIT 1")
+    suspend fun getBySymbol(symbol: String): WatchlistEntity?
+
+    @Query("SELECT * FROM watchlist WHERE alertsEnabled = 1 ORDER BY isPinned DESC, sortOrder ASC")
+    suspend fun getAlertEnabled(): List<WatchlistEntity>
+
+    @Query("SELECT MAX(sortOrder) FROM watchlist")
+    suspend fun getMaxSortOrder(): Int?
+
     @Upsert
     suspend fun upsert(item: WatchlistEntity)
+
+    @Upsert
+    suspend fun upsertAll(items: List<WatchlistEntity>)
+
+    @Query("UPDATE watchlist SET isPinned = :isPinned WHERE symbol = :symbol")
+    suspend fun setPinned(symbol: String, isPinned: Boolean)
+
+    @Query("UPDATE watchlist SET alertsEnabled = :enabled WHERE symbol = :symbol")
+    suspend fun setAlertsEnabled(symbol: String, enabled: Boolean)
 
     @Query("DELETE FROM watchlist WHERE symbol = :symbol")
     suspend fun deleteBySymbol(symbol: String)

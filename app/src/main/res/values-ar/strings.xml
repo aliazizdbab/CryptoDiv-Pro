@@ -42,4 +42,28 @@
     <string name="action_cancel">إلغاء</string>
     <string name="action_retry">إعادة المحاولة</string>
     <string name="action_close">إغلاق</string>
+    <string name="action_undo">تراجع</string>
+    <string name="action_refresh">تحديث</string>
+
+    <string name="scanner_search_hint">ابحث في أزواج USDT (مثل BTC, ETH)…</string>
+    <string name="scanner_loading">جاري تحميل أسواق Binance Spot USDT…</string>
+    <string name="scanner_empty_watchlist">لا توجد عملات مفضلة بعد. اضغط على النجمة الذهبية لإضافة أي زوج.</string>
+    <string name="scanner_empty_results">لا توجد أزواج تطابق البحث أو الفلاتر الحالية.</string>
+    <string name="scanner_col_pair_vol">الزوج / حجم 24س</string>
+    <string name="scanner_col_price">السعر</string>
+    <string name="scanner_col_change">تغير 24س</string>
+
+    <string name="filter_favorites">المفضلة (%1$d)</string>
+    <string name="filter_all_indicators">الكل</string>
+
+    <string name="status_offline">غير متصل: يتم عرض البيانات المخزّنة مؤقتاً إن وُجدت.</string>
+    <string name="status_stale">بيانات قديمة: انقطع الاتصال وجاري إعادة المحاولة…</string>
+    <string name="status_error">تعذّر جلب بيانات السوق الحية من Binance.</string>
+
+    <string name="watchlist_removed_snackbar">تمت إزالة %1$s من المفضلة</string>
+    <string name="watchlist_remove">إزالة من المفضلة</string>
+    <string name="watchlist_toggle_star">إضافة أو إزالة من المفضلة</string>
+    <string name="watchlist_toggle_pin">تثبيت في الأعلى</string>
+    <string name="watchlist_toggle_bell">تفعيل أو إيقاف التنبيه</string>
+    <string name="watchlist_drag_reorder">اضغط مطولاً واسحب لإعادة الترتيب</string>
 </resources>

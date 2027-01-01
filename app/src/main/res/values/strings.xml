@@ -42,4 +42,28 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_retry">Retry</string>
     <string name="action_close">Close</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_refresh">Refresh</string>
+
+    <string name="scanner_search_hint">Search USDT pairs (e.g. BTC, ETH)…</string>
+    <string name="scanner_loading">Loading Binance Spot USDT markets…</string>
+    <string name="scanner_empty_watchlist">No favorite coins yet. Tap the gold star on any pair to add it.</string>
+    <string name="scanner_empty_results">No pairs match the current search or filters.</string>
+    <string name="scanner_col_pair_vol">Pair / 24h Vol</string>
+    <string name="scanner_col_price">Last Price</string>
+    <string name="scanner_col_change">24h %</string>
+
+    <string name="filter_favorites">Watchlist (%1$d)</string>
+    <string name="filter_all_indicators">All</string>
+
+    <string name="status_offline">Offline: showing cached data where available.</string>
+    <string name="status_stale">Stale data: connection interrupted, retrying…</string>
+    <string name="status_error">Unable to fetch live Binance market data.</string>
+
+    <string name="watchlist_removed_snackbar">Removed %1$s from watchlist</string>
+    <string name="watchlist_remove">Remove from watchlist</string>
+    <string name="watchlist_toggle_star">Toggle favorite</string>
+    <string name="watchlist_toggle_pin">Pin to top</string>
+    <string name="watchlist_toggle_bell">Toggle divergence alerts</string>
+    <string name="watchlist_drag_reorder">Long-press and drag to reorder</string>
 </resources>

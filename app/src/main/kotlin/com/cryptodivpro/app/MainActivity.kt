@@ -37,11 +37,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.cryptodivpro.app.ui.scanner.ScannerScreen
 import com.cryptodivpro.app.ui.settings.SettingsScreen
 import com.cryptodivpro.app.ui.theme.CryptoDivColors
 import com.cryptodivpro.app.ui.theme.CryptoDivProTheme
 import com.cryptodivpro.app.ui.updater.UpdateDialog
 import com.cryptodivpro.app.updater.UpdateViewModel
+import com.cryptodivpro.quant.model.Timeframe
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -95,6 +97,8 @@ private fun CryptoDivRootScreen(
         NavTab(R.string.nav_settings, Icons.Filled.Settings),
     )
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedSymbol by rememberSaveable { androidx.compose.runtime.mutableStateOf("BTCUSDT") }
+    var selectedTimeframeName by rememberSaveable { androidx.compose.runtime.mutableStateOf(Timeframe.H1.name) }
 
     Scaffold(
         containerColor = CryptoDivColors.Background,
@@ -112,6 +116,15 @@ private fun CryptoDivRootScreen(
         },
     ) { innerPadding ->
         when (selectedTab) {
+            0 -> ScannerScreen(
+                onPairSelected = { symbol, timeframe ->
+                    selectedSymbol = symbol
+                    selectedTimeframeName = timeframe.name
+                    selectedTab = 1
+                },
+                modifier = Modifier.padding(innerPadding),
+            )
+
             3 -> SettingsScreen(
                 autoCheckUpdates = autoCheckUpdates,
                 lastUpdateCheckMs = lastUpdateCheckMs,
@@ -130,8 +143,8 @@ private fun CryptoDivRootScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.headlineMedium,
+                    text = "$selectedSymbol • ${Timeframe.valueOf(selectedTimeframeName).apiValue}",
+                    style = MaterialTheme.typography.headlineSmall,
                     color = CryptoDivColors.Accent,
                 )
                 Text(
