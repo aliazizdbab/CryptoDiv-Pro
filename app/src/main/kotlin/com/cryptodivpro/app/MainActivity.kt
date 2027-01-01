@@ -127,8 +127,8 @@ private fun CryptoDivRootScreen(
     }
     val isArabic = effectiveLocale.language.equals("ar", ignoreCase = true)
     val layoutDirection = if (isArabic) LayoutDirection.Rtl else LayoutDirection.Ltr
-    val localizedContext = remember(baseContext, effectiveLocale) {
-        val cfg = Configuration(baseContext.resources.configuration).apply {
+    val localizedContext = remember(baseContext, baseConfig, effectiveLocale) {
+        val cfg = Configuration(baseConfig).apply {
             setLocale(effectiveLocale)
             setLayoutDirection(effectiveLocale)
         }
