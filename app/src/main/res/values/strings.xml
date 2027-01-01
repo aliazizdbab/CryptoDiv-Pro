@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">CryptoDiv Pro</string>
+    <string name="nav_scanner">Scanner</string>
+    <string name="nav_chart">Chart</string>
+    <string name="nav_backtest">Backtest</string>
+    <string name="nav_settings">Settings</string>
+</resources>

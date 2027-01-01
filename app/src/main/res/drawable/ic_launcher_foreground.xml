@@ -1,0 +1,59 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Gold diamond ring inside safe zone (24..84) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,24 L84,54 L54,84 L24,54 Z"
+        android:strokeWidth="3.2"
+        android:strokeColor="#F0B90B"
+        android:strokeLineJoin="round" />
+
+    <!-- Left candlestick (bearish) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M43,39 L43,63"
+        android:strokeWidth="1.8"
+        android:strokeColor="#F6465D"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#F6465D"
+        android:pathData="M39.5,44 h7 v12 h-7 z" />
+
+    <!-- Right candlestick (bullish) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M65,45 L65,69"
+        android:strokeWidth="1.8"
+        android:strokeColor="#0ECB81"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#0ECB81"
+        android:pathData="M61.5,51 h7 v11 h-7 z" />
+
+    <!-- Descending price line (#F6465D) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M37,40 L69,50"
+        android:strokeWidth="2.4"
+        android:strokeColor="#F6465D"
+        android:strokeLineCap="round" />
+
+    <!-- Ascending momentum line (#0ECB81) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M37,68 L69,59"
+        android:strokeWidth="2.4"
+        android:strokeColor="#0ECB81"
+        android:strokeLineCap="round" />
+
+    <!-- Glowing pivot dot -->
+    <path
+        android:fillColor="#4D0ECB81"
+        android:pathData="M69,59 m-5.5,0 a5.5,5.5 0 1,0 11,0 a5.5,5.5 0 1,0 -11,0" />
+    <path
+        android:fillColor="#F0B90B"
+        android:pathData="M69,59 m-2.8,0 a2.8,2.8 0 1,0 5.6,0 a2.8,2.8 0 1,0 -5.6,0" />
+</vector>

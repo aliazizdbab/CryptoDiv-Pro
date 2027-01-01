@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">CryptoDiv Pro</string>
+    <string name="nav_scanner">الماسح</string>
+    <string name="nav_chart">الشارت</string>
+    <string name="nav_backtest">الباكتيست</string>
+    <string name="nav_settings">الإعدادات</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.CryptoDivPro" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/cryptodiv_bg</item>
+        <item name="android:statusBarColor">@color/cryptodiv_bg</item>
+        <item name="android:navigationBarColor">@color/cryptodiv_surface</item>
+    </style>
+</resources>

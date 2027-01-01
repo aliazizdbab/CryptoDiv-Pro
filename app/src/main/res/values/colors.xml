@@ -1,0 +1,5 @@
+<resources>
+    <color name="cryptodiv_bg">#0B0E11</color>
+    <color name="cryptodiv_surface">#181A20</color>
+    <color name="cryptodiv_accent">#F0B90B</color>
+</resources>
