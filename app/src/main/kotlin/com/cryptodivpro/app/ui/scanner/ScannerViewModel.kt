@@ -69,7 +69,8 @@ class ScannerViewModel @Inject constructor(
         watchlistRepository.observeWatchlist(),
         filters,
         marketRepository.wsConnectionState,
-    ) { snapshot, watchlist, filterState, wsState ->
+        marketRepository.latestSignals,
+    ) { snapshot, watchlist, filterState, wsState, latestSignals ->
         val watchlistBySymbol = watchlist.associateBy { it.symbol }
         val query = filterState.searchQuery.trim().uppercase()
 
@@ -80,8 +81,9 @@ class ScannerViewModel @Inject constructor(
             }
             .map { pair ->
                 val wl = watchlistBySymbol[pair.symbol]
+                val signal = latestSignals[pair.symbol to filterState.timeframe]
                 ScannerRowItem(
-                    pair = pair,
+                    pair = pair.copy(latestSignal = signal),
                     isFavorite = wl != null,
                     isPinned = wl?.isPinned == true,
                     alertsEnabled = wl?.alertsEnabled == true,
@@ -105,6 +107,7 @@ class ScannerViewModel @Inject constructor(
                 } else {
                     seq.sortedWith(
                         compareByDescending<ScannerRowItem> { it.isPinned }
+                            .thenByDescending { it.pair.latestSignal != null }
                             .thenByDescending { it.pair.quoteVolume24h },
                     )
                 }
@@ -136,6 +139,20 @@ class ScannerViewModel @Inject constructor(
     fun refresh() {
         viewModelScope.launch {
             marketRepository.refreshMarketList()
+            scanTopAndWatchlist(filters.value.timeframe)
+        }
+    }
+
+    private fun scanTopAndWatchlist(timeframe: Timeframe) {
+        viewModelScope.launch {
+            val current = uiState.value
+            val targets = buildList {
+                current.items.filter { it.isFavorite }.forEach { add(it.pair.symbol) }
+                marketRepository.marketSnapshot.value.pairs.take(20).forEach { add(it.symbol) }
+            }.distinct()
+            if (targets.isNotEmpty()) {
+                marketRepository.scanDivergences(targets, timeframe)
+            }
         }
     }
 
@@ -145,6 +162,7 @@ class ScannerViewModel @Inject constructor(
 
     fun onTimeframeSelected(timeframe: Timeframe) {
         filters.update { it.copy(timeframe = timeframe) }
+        scanTopAndWatchlist(timeframe)
     }
 
     fun onIndicatorFilterSelected(indicator: IndicatorType?) {

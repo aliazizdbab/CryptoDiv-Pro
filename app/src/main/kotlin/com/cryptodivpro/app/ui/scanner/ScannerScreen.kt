@@ -659,7 +659,7 @@ private fun MarketPairRow(
                     }
                     Spacer(Modifier.height(3.dp))
                     Text(
-                        text = "${signal.indicator.name} $badgeText",
+                        text = "${signal.indicator.name} $badgeText (+${signal.confirmationDelayBars}b)",
                         color = badgeColor,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,

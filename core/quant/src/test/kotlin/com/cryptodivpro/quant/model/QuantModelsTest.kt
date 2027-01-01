@@ -16,7 +16,7 @@ class QuantModelsTest {
     }
 
     @Test
-    fun deduplicationKeyIncludesSymbolTimeframeIndicatorTypeAndPivotTime() {
+    fun deduplicationKeysFollowSpec() {
         val signal = DivergenceSignal(
             symbol = "BTCUSDT",
             timeframe = Timeframe.H1,
@@ -34,8 +34,13 @@ class QuantModelsTest {
             secondPivotOscillator = 33.5,
         )
         assertEquals(
-            "BTCUSDT_1h_RSI_REGULAR_BULL_1700072000000",
+            "BTCUSDT_1h_REGULAR_BULL_1700072000000",
             signal.deduplicationKey,
         )
+        assertEquals(
+            "BTCUSDT_1h_RSI_REGULAR_BULL_1700072000000",
+            signal.indicatorKey,
+        )
+        assertEquals(5, signal.confirmationDelayBars)
     }
 }

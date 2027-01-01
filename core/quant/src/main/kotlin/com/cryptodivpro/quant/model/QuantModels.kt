@@ -55,6 +55,8 @@ enum class DivergenceType {
 
 /**
  * Non-repainting divergence signal confirmed at [confirmTimeMs] (when the right pivot bars close).
+ *
+ * A signal never exists before [confirmIndex] = [secondPivotIndex] + [confirmationDelayBars].
  */
 @Serializable
 data class DivergenceSignal(
@@ -72,10 +74,17 @@ data class DivergenceSignal(
     val secondPivotPrice: Double,
     val firstPivotOscillator: Double,
     val secondPivotOscillator: Double,
+    val confirmationDelayBars: Int = confirmIndex - secondPivotIndex,
 ) {
     /**
-     * Unique deduplication key: (symbol, timeframe, type, pivot time).
+     * Canonical deduplication key: (symbol, timeframe, type, pivot time).
      */
     val deduplicationKey: String
+        get() = "${symbol}_${timeframe.apiValue}_${type.name}_$secondPivotTimeMs"
+
+    /**
+     * Indicator-scoped key so RSI and MACD signals on the same pivot can be distinguished in UI filters.
+     */
+    val indicatorKey: String
         get() = "${symbol}_${timeframe.apiValue}_${indicator.name}_${type.name}_$secondPivotTimeMs"
 }

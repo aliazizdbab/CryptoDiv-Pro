@@ -10,7 +10,10 @@ import com.cryptodivpro.app.data.remote.KlineStreamEvent
 import com.cryptodivpro.app.data.remote.MiniTickerWsDto
 import com.cryptodivpro.app.data.remote.Ticker24hDto
 import com.cryptodivpro.app.data.remote.WsConnectionState
+import com.cryptodivpro.quant.divergence.DivergenceConfig
+import com.cryptodivpro.quant.divergence.DivergenceEngine
 import com.cryptodivpro.quant.model.Candle
+import com.cryptodivpro.quant.model.DivergenceSignal
 import com.cryptodivpro.quant.model.Timeframe
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import javax.inject.Inject
@@ -33,9 +37,38 @@ class MarketRepository @Inject constructor(
     private val _marketSnapshot = MutableStateFlow(MarketSnapshot())
     val marketSnapshot: StateFlow<MarketSnapshot> = _marketSnapshot.asStateFlow()
 
+    private val _latestSignals = MutableStateFlow<Map<Pair<String, Timeframe>, DivergenceSignal>>(emptyMap())
+    val latestSignals: StateFlow<Map<Pair<String, Timeframe>, DivergenceSignal>> = _latestSignals.asStateFlow()
+
     val wsConnectionState: StateFlow<WsConnectionState> = webSocketManager.tickerConnectionState
 
     private var tradingUsdtSymbols: Map<String, ExchangeSymbolDto> = emptyMap()
+
+    /**
+     * Scans [symbols] on [timeframe] using the shared `:core:quant` [DivergenceEngine] (500-candle warmup)
+     * and stores the most recent confirmed non-repainting signal per (symbol, timeframe).
+     */
+    suspend fun scanDivergences(
+        symbols: List<String>,
+        timeframe: Timeframe,
+        config: DivergenceConfig = DivergenceConfig(),
+    ) = withContext(Dispatchers.IO) {
+        for (symbol in symbols.distinct()) {
+            val loaded = loadCandlesWithGapFill(symbol, timeframe, minWarmupCandles = config.minWarmupCandles)
+            if (loaded.candles.isEmpty()) continue
+            val analysis = DivergenceEngine.analyze(symbol, timeframe, loaded.candles, config)
+            val latest = analysis.signals.lastOrNull()
+            _latestSignals.update { map ->
+                val next = map.toMutableMap()
+                if (latest != null) {
+                    next[symbol to timeframe] = latest
+                } else {
+                    next.remove(symbol to timeframe)
+                }
+                next
+            }
+        }
+    }
 
     /**
      * Fetches active TRADING USDT pairs via `exchangeInfo` + `ticker/24hr` from Binance public REST.
