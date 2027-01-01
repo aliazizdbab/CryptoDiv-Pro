@@ -85,10 +85,12 @@ class AlertNotificationHelper @Inject constructor(
             .setContentIntent(pendingIntent)
             .build()
 
-        return runCatching {
+        return try {
             NotificationManagerCompat.from(context).notify(requestCode, notification)
             true
-        }.getOrDefault(false)
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
     companion object {
