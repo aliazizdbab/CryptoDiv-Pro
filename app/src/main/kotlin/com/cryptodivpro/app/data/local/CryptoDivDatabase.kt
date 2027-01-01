@@ -3,10 +3,13 @@ package com.cryptodivpro.app.data.local
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "watchlist")
@@ -17,6 +20,24 @@ data class WatchlistEntity(
     val isPinned: Boolean = false,
     val alertsEnabled: Boolean = false,
     val addedAtMs: Long,
+)
+
+@Entity(
+    tableName = "cached_candles",
+    primaryKeys = ["symbol", "timeframe", "openTimeMs"],
+    indices = [Index(value = ["symbol", "timeframe", "openTimeMs"])],
+)
+data class CachedCandleEntity(
+    val symbol: String,
+    val timeframe: String,
+    val openTimeMs: Long,
+    val open: Double,
+    val high: Double,
+    val low: Double,
+    val close: Double,
+    val volume: Double,
+    val closeTimeMs: Long,
+    val isClosed: Boolean,
 )
 
 @Dao
@@ -31,11 +52,62 @@ interface WatchlistDao {
     suspend fun deleteBySymbol(symbol: String)
 }
 
+@Dao
+interface CandleDao {
+    @Query(
+        "SELECT * FROM cached_candles " +
+            "WHERE symbol = :symbol AND timeframe = :timeframe " +
+            "ORDER BY openTimeMs ASC",
+    )
+    suspend fun getCandles(symbol: String, timeframe: String): List<CachedCandleEntity>
+
+    @Upsert
+    suspend fun upsertAll(candles: List<CachedCandleEntity>)
+
+    @Query("DELETE FROM cached_candles WHERE symbol = :symbol AND timeframe = :timeframe")
+    suspend fun clear(symbol: String, timeframe: String)
+}
+
 @Database(
-    entities = [WatchlistEntity::class],
-    version = 1,
+    entities = [WatchlistEntity::class, CachedCandleEntity::class],
+    version = 2,
     exportSchema = true,
 )
 abstract class CryptoDivDatabase : RoomDatabase() {
     abstract fun watchlistDao(): WatchlistDao
+    abstract fun candleDao(): CandleDao
+
+    companion object {
+        /**
+         * Explicit migration from v1 to v2 adding the `cached_candles` table while preserving
+         * all existing user rows in `watchlist`.
+         */
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `cached_candles` (
+                        `symbol` TEXT NOT NULL,
+                        `timeframe` TEXT NOT NULL,
+                        `openTimeMs` INTEGER NOT NULL,
+                        `open` REAL NOT NULL,
+                        `high` REAL NOT NULL,
+                        `low` REAL NOT NULL,
+                        `close` REAL NOT NULL,
+                        `volume` REAL NOT NULL,
+                        `closeTimeMs` INTEGER NOT NULL,
+                        `isClosed` INTEGER NOT NULL,
+                        PRIMARY KEY(`symbol`, `timeframe`, `openTimeMs`)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE INDEX IF NOT EXISTS `index_cached_candles_symbol_timeframe_openTimeMs`
+                    ON `cached_candles` (`symbol`, `timeframe`, `openTimeMs`)
+                    """.trimIndent(),
+                )
+            }
+        }
+    }
 }

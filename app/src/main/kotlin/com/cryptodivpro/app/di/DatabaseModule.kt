@@ -2,6 +2,7 @@ package com.cryptodivpro.app.di
 
 import android.content.Context
 import androidx.room.Room
+import com.cryptodivpro.app.data.local.CandleDao
 import com.cryptodivpro.app.data.local.CryptoDivDatabase
 import com.cryptodivpro.app.data.local.WatchlistDao
 import dagger.Module
@@ -22,9 +23,15 @@ object DatabaseModule {
             context,
             CryptoDivDatabase::class.java,
             "cryptodiv_pro.db",
-        ).build()
+        )
+            .addMigrations(CryptoDivDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideWatchlistDao(database: CryptoDivDatabase): WatchlistDao =
         database.watchlistDao()
+
+    @Provides
+    fun provideCandleDao(database: CryptoDivDatabase): CandleDao =
+        database.candleDao()
 }
