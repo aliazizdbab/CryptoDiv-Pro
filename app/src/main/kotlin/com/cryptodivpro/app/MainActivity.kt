@@ -1,7 +1,8 @@
 package com.cryptodivpro.app
 
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -65,6 +66,10 @@ class MainActivity : ComponentActivity() {
     private val _deepLink = MutableStateFlow<ChartDeepLink?>(null)
     private val deepLink = _deepLink.asStateFlow()
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrapContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleNotificationIntent(intent)
@@ -102,7 +107,7 @@ private fun CryptoDivRootScreen(
     onDeepLinkConsumed: () -> Unit,
     updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
-    val baseContext = LocalContext.current
+    val activityContext = LocalContext.current
     val baseConfig = LocalConfiguration.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -127,13 +132,6 @@ private fun CryptoDivRootScreen(
     }
     val isArabic = effectiveLocale.language.equals("ar", ignoreCase = true)
     val layoutDirection = if (isArabic) LayoutDirection.Rtl else LayoutDirection.Ltr
-    val localizedContext = remember(baseContext, baseConfig, effectiveLocale) {
-        val cfg = Configuration(baseConfig).apply {
-            setLocale(effectiveLocale)
-            setLayoutDirection(effectiveLocale)
-        }
-        baseContext.createConfigurationContext(cfg)
-    }
 
     LaunchedEffect(Unit) {
         updateViewModel.checkOnLaunch()
@@ -168,10 +166,8 @@ private fun CryptoDivRootScreen(
         }
     }
 
-    CompositionLocalProvider(
-        LocalContext provides localizedContext,
-        LocalLayoutDirection provides layoutDirection,
-    ) {
+    // Keep LocalContext as the real ComponentActivity so hiltViewModel() and WebView work natively!
+    CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
         CryptoDivProTheme(isArabic = isArabic) {
             Scaffold(
                 containerColor = CryptoDivColors.Background,
@@ -221,12 +217,18 @@ private fun CryptoDivRootScreen(
                         alertTimeframe = alertTimeframe,
                         watchlistCount = watchlistCount,
                         belledCoinsCount = belledCoinsCount,
-                        onLanguageChanged = updateViewModel::setAppLanguage,
+                        onLanguageChanged = { newLang ->
+                            if (newLang != appLanguage) {
+                                LocaleHelper.saveLanguage(activityContext, newLang)
+                                updateViewModel.setAppLanguage(newLang)
+                                (activityContext as? Activity)?.recreate()
+                            }
+                        },
                         onChartBackgroundChanged = updateViewModel::setChartBackgroundHex,
                         onSaveIndicatorSettings = updateViewModel::saveIndicatorSettings,
                         onAutoCheckUpdatesChanged = updateViewModel::setAutoCheckUpdates,
-                        onAlertsEnabledChanged = { enabled -> updateViewModel.setAlertsEnabled(baseContext, enabled) },
-                        onAlertIntervalChanged = { mins -> updateViewModel.setAlertIntervalMinutes(baseContext, mins) },
+                        onAlertsEnabledChanged = { enabled -> updateViewModel.setAlertsEnabled(activityContext, enabled) },
+                        onAlertIntervalChanged = { mins -> updateViewModel.setAlertIntervalMinutes(activityContext, mins) },
                         onAlertTimeframeChanged = updateViewModel::setAlertTimeframe,
                         onCheckForUpdates = updateViewModel::checkManually,
                         modifier = Modifier.padding(innerPadding),
@@ -239,7 +241,7 @@ private fun CryptoDivRootScreen(
                 onDownload = updateViewModel::downloadAndInstall,
                 onCancelDownload = updateViewModel::cancelDownload,
                 onOpenInstallPermission = {
-                    baseContext.startActivity(updateViewModel.createUnknownSourcesSettingsIntent())
+                    activityContext.startActivity(updateViewModel.createUnknownSourcesSettingsIntent())
                 },
                 onRetry = { release ->
                     if (release != null) {

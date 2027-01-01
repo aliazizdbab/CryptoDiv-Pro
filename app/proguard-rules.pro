@@ -1,7 +1,8 @@
 # CryptoDiv Pro R8 / ProGuard rules
 
+-keepattributes Signature, InnerClasses, EnclosingMethod, *Annotation*, RuntimeVisibleAnnotations, RuntimeVisibleParameterAnnotations
+
 # Kotlinx Serialization
--keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.AnnotationsKt
 -keepclassmembers class kotlinx.serialization.json.** {
     *** Companion;
@@ -16,6 +17,12 @@
 -keepclasseswithmembers class com.cryptodivpro.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+# Keep all network, updater, chart bridge, and quant models for R8 full mode
+-keep class com.cryptodivpro.app.data.remote.** { *; }
+-keep class com.cryptodivpro.app.updater.ReleaseMetadata { *; }
+-keep class com.cryptodivpro.app.ui.chart.Chart* { *; }
+-keep class com.cryptodivpro.quant.** { *; }
 
 # Retrofit / OkHttp
 -dontwarn okhttp3.**
