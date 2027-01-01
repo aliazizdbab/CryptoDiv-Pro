@@ -74,4 +74,12 @@
     <string name="chart_replay_next">الشمعة التالية</string>
     <string name="chart_replay_play_pause">تشغيل أو إيقاف الإعادة</string>
     <string name="chart_latest_signal_banner">إشارة مؤكدة %1$s %2$s (تأخير التأكيد: +%3$d شموع)</string>
+
+    <string name="notification_channel_alerts_name">تنبيهات الانفراج</string>
+    <string name="notification_channel_alerts_desc">إشعارات انفراج RSI وMACD المؤكدة للعملات المفعّل لها الجرس فقط.</string>
+    <string name="notification_alert_body">تم تأكيد %1$s (تأخير +%2$d شموع). اضغط لفتح الشارت.</string>
+    <string name="settings_alerts_toggle">تفعيل تنبيهات الانفراج في الخلفية</string>
+    <string name="settings_belled_coins_count">العملات المفعّل لها الجرس: %1$d من أصل %2$d في المفضلة</string>
+    <string name="settings_alert_interval">فترة الفحص الدوري (الحد الأدنى 15 دقيقة)</string>
+    <string name="settings_alert_timeframe">الإطار الزمني للتنبيهات</string>
 </resources>

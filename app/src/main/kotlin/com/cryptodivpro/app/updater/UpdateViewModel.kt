@@ -1,10 +1,13 @@
 package com.cryptodivpro.app.updater
 
+import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cryptodivpro.app.alerts.DivergenceAlertWorker
 import com.cryptodivpro.app.data.local.WatchlistDao
 import com.cryptodivpro.app.data.preferences.AppPreferencesRepository
+import com.cryptodivpro.quant.model.Timeframe
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,8 +32,21 @@ class UpdateViewModel @Inject constructor(
     val lastUpdateCheckMs: StateFlow<Long> = preferences.lastUpdateCheckMs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
+    val alertsEnabled: StateFlow<Boolean> = preferences.alertsEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val alertIntervalMinutes: StateFlow<Long> = preferences.alertIntervalMinutes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 15L)
+
+    val alertTimeframe: StateFlow<Timeframe> = preferences.alertTimeframe
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Timeframe.H1)
+
     val watchlistCount: StateFlow<Int> = watchlistDao.observeAll()
         .map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val belledCoinsCount: StateFlow<Int> = watchlistDao.observeAll()
+        .map { list -> list.count { it.alertsEnabled } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     private var launchCheckTriggered = false
@@ -70,6 +86,33 @@ class UpdateViewModel @Inject constructor(
     fun setAutoCheckUpdates(enabled: Boolean) {
         viewModelScope.launch {
             preferences.setAutoCheckUpdates(enabled)
+        }
+    }
+
+    fun setAlertsEnabled(context: Context, enabled: Boolean) {
+        viewModelScope.launch {
+            preferences.setAlertsEnabled(enabled)
+            if (enabled) {
+                DivergenceAlertWorker.schedule(context, preferences.alertIntervalMinutes.first())
+            } else {
+                DivergenceAlertWorker.cancel(context)
+            }
+        }
+    }
+
+    fun setAlertIntervalMinutes(context: Context, minutes: Long) {
+        viewModelScope.launch {
+            val clamped = minutes.coerceAtLeast(DivergenceAlertWorker.MIN_INTERVAL_MINUTES)
+            preferences.setAlertIntervalMinutes(clamped)
+            if (preferences.alertsEnabled.first()) {
+                DivergenceAlertWorker.schedule(context, clamped)
+            }
+        }
+    }
+
+    fun setAlertTimeframe(timeframe: Timeframe) {
+        viewModelScope.launch {
+            preferences.setAlertTimeframe(timeframe)
         }
     }
 

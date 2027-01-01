@@ -40,6 +40,17 @@ data class CachedCandleEntity(
     val isClosed: Boolean,
 )
 
+@Entity(tableName = "sent_alerts")
+data class SentAlertEntity(
+    @PrimaryKey
+    val deduplicationKey: String,
+    val symbol: String,
+    val timeframe: String,
+    val signalType: String,
+    val confirmTimeMs: Long,
+    val sentAtMs: Long,
+)
+
 @Dao
 interface WatchlistDao {
     @Query("SELECT * FROM watchlist ORDER BY isPinned DESC, sortOrder ASC")
@@ -86,20 +97,29 @@ interface CandleDao {
     suspend fun clear(symbol: String, timeframe: String)
 }
 
+@Dao
+interface SentAlertDao {
+    @Query("SELECT EXISTS(SELECT 1 FROM sent_alerts WHERE deduplicationKey = :key)")
+    suspend fun exists(key: String): Boolean
+
+    @Upsert
+    suspend fun upsert(alert: SentAlertEntity)
+
+    @Query("DELETE FROM sent_alerts WHERE sentAtMs < :olderThanMs")
+    suspend fun pruneOlderThan(olderThanMs: Long)
+}
+
 @Database(
-    entities = [WatchlistEntity::class, CachedCandleEntity::class],
-    version = 2,
+    entities = [WatchlistEntity::class, CachedCandleEntity::class, SentAlertEntity::class],
+    version = 3,
     exportSchema = true,
 )
 abstract class CryptoDivDatabase : RoomDatabase() {
     abstract fun watchlistDao(): WatchlistDao
     abstract fun candleDao(): CandleDao
+    abstract fun sentAlertDao(): SentAlertDao
 
     companion object {
-        /**
-         * Explicit migration from v1 to v2 adding the `cached_candles` table while preserving
-         * all existing user rows in `watchlist`.
-         */
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -123,6 +143,24 @@ abstract class CryptoDivDatabase : RoomDatabase() {
                     """
                     CREATE INDEX IF NOT EXISTS `index_cached_candles_symbol_timeframe_openTimeMs`
                     ON `cached_candles` (`symbol`, `timeframe`, `openTimeMs`)
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `sent_alerts` (
+                        `deduplicationKey` TEXT NOT NULL,
+                        `symbol` TEXT NOT NULL,
+                        `timeframe` TEXT NOT NULL,
+                        `signalType` TEXT NOT NULL,
+                        `confirmTimeMs` INTEGER NOT NULL,
+                        `sentAtMs` INTEGER NOT NULL,
+                        PRIMARY KEY(`deduplicationKey`)
+                    )
                     """.trimIndent(),
                 )
             }

@@ -1,5 +1,6 @@
 package com.cryptodivpro.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,6 +25,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,6 +39,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.cryptodivpro.app.alerts.AlertNotificationHelper
 import com.cryptodivpro.app.ui.chart.ChartScreen
 import com.cryptodivpro.app.ui.scanner.ScannerScreen
 import com.cryptodivpro.app.ui.settings.SettingsScreen
@@ -46,17 +49,45 @@ import com.cryptodivpro.app.ui.updater.UpdateDialog
 import com.cryptodivpro.app.updater.UpdateViewModel
 import com.cryptodivpro.quant.model.Timeframe
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+data class ChartDeepLink(
+    val symbol: String,
+    val timeframe: Timeframe,
+)
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    private val _deepLink = MutableStateFlow<ChartDeepLink?>(null)
+    private val deepLink = _deepLink.asStateFlow()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleNotificationIntent(intent)
         enableEdgeToEdge()
         setContent {
             CryptoDivProTheme {
-                CryptoDivRootScreen()
+                val pendingLink by deepLink.collectAsStateWithLifecycle()
+                CryptoDivRootScreen(
+                    pendingDeepLink = pendingLink,
+                    onDeepLinkConsumed = { _deepLink.value = null },
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleNotificationIntent(intent)
+    }
+
+    private fun handleNotificationIntent(intent: Intent?) {
+        val symbol = intent?.getStringExtra(AlertNotificationHelper.EXTRA_OPEN_SYMBOL) ?: return
+        val tfApi = intent.getStringExtra(AlertNotificationHelper.EXTRA_OPEN_TIMEFRAME)
+        val tf = Timeframe.fromApiValue(tfApi ?: "") ?: Timeframe.H1
+        _deepLink.value = ChartDeepLink(symbol = symbol, timeframe = tf)
     }
 }
 
@@ -67,6 +98,8 @@ private data class NavTab(
 
 @Composable
 private fun CryptoDivRootScreen(
+    pendingDeepLink: ChartDeepLink?,
+    onDeepLinkConsumed: () -> Unit,
     updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -75,7 +108,11 @@ private fun CryptoDivRootScreen(
     val updateState by updateViewModel.updateState.collectAsStateWithLifecycle()
     val autoCheckUpdates by updateViewModel.autoCheckUpdates.collectAsStateWithLifecycle()
     val lastUpdateCheckMs by updateViewModel.lastUpdateCheckMs.collectAsStateWithLifecycle()
+    val alertsEnabled by updateViewModel.alertsEnabled.collectAsStateWithLifecycle()
+    val alertIntervalMinutes by updateViewModel.alertIntervalMinutes.collectAsStateWithLifecycle()
+    val alertTimeframe by updateViewModel.alertTimeframe.collectAsStateWithLifecycle()
     val watchlistCount by updateViewModel.watchlistCount.collectAsStateWithLifecycle()
+    val belledCoinsCount by updateViewModel.belledCoinsCount.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         updateViewModel.checkOnLaunch()
@@ -98,8 +135,17 @@ private fun CryptoDivRootScreen(
         NavTab(R.string.nav_settings, Icons.Filled.Settings),
     )
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var selectedSymbol by rememberSaveable { androidx.compose.runtime.mutableStateOf("BTCUSDT") }
-    var selectedTimeframeName by rememberSaveable { androidx.compose.runtime.mutableStateOf(Timeframe.H1.name) }
+    var selectedSymbol by rememberSaveable { mutableStateOf("BTCUSDT") }
+    var selectedTimeframeName by rememberSaveable { mutableStateOf(Timeframe.H1.name) }
+
+    LaunchedEffect(pendingDeepLink) {
+        if (pendingDeepLink != null) {
+            selectedSymbol = pendingDeepLink.symbol
+            selectedTimeframeName = pendingDeepLink.timeframe.name
+            selectedTab = 1
+            onDeepLinkConsumed()
+        }
+    }
 
     Scaffold(
         containerColor = CryptoDivColors.Background,
@@ -135,8 +181,15 @@ private fun CryptoDivRootScreen(
             3 -> SettingsScreen(
                 autoCheckUpdates = autoCheckUpdates,
                 lastUpdateCheckMs = lastUpdateCheckMs,
+                alertsEnabled = alertsEnabled,
+                alertIntervalMinutes = alertIntervalMinutes,
+                alertTimeframe = alertTimeframe,
                 watchlistCount = watchlistCount,
+                belledCoinsCount = belledCoinsCount,
                 onAutoCheckUpdatesChanged = updateViewModel::setAutoCheckUpdates,
+                onAlertsEnabledChanged = { enabled -> updateViewModel.setAlertsEnabled(context, enabled) },
+                onAlertIntervalChanged = { mins -> updateViewModel.setAlertIntervalMinutes(context, mins) },
+                onAlertTimeframeChanged = updateViewModel::setAlertTimeframe,
                 onCheckForUpdates = updateViewModel::checkManually,
                 modifier = Modifier.padding(innerPadding),
             )

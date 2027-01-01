@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.cryptodivpro.app.data.local.CandleDao
 import com.cryptodivpro.app.data.local.CryptoDivDatabase
+import com.cryptodivpro.app.data.local.SentAlertDao
 import com.cryptodivpro.app.data.local.WatchlistDao
 import dagger.Module
 import dagger.Provides
@@ -24,7 +25,10 @@ object DatabaseModule {
             CryptoDivDatabase::class.java,
             "cryptodiv_pro.db",
         )
-            .addMigrations(CryptoDivDatabase.MIGRATION_1_2)
+            .addMigrations(
+                CryptoDivDatabase.MIGRATION_1_2,
+                CryptoDivDatabase.MIGRATION_2_3,
+            )
             .build()
 
     @Provides
@@ -34,4 +38,8 @@ object DatabaseModule {
     @Provides
     fun provideCandleDao(database: CryptoDivDatabase): CandleDao =
         database.candleDao()
+
+    @Provides
+    fun provideSentAlertDao(database: CryptoDivDatabase): SentAlertDao =
+        database.sentAlertDao()
 }
