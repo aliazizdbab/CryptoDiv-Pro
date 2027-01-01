@@ -3,6 +3,7 @@ package com.cryptodivpro.app.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 
 private val CryptoDivDarkColorScheme = darkColorScheme(
     primary = CryptoDivColors.Accent,
@@ -24,10 +25,13 @@ private val CryptoDivDarkColorScheme = darkColorScheme(
 
 @Composable
 fun CryptoDivProTheme(
+    isArabic: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val typography = remember(isArabic) { cryptoDivTypography(isArabic) }
     MaterialTheme(
         colorScheme = CryptoDivDarkColorScheme,
+        typography = typography,
         content = content,
     )
 }

@@ -1,13 +1,11 @@
 package com.cryptodivpro.app
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CandlestickChart
@@ -15,25 +13,27 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -52,6 +52,7 @@ import com.cryptodivpro.quant.model.Timeframe
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.Locale
 
 data class ChartDeepLink(
     val symbol: String,
@@ -69,13 +70,11 @@ class MainActivity : ComponentActivity() {
         handleNotificationIntent(intent)
         enableEdgeToEdge()
         setContent {
-            CryptoDivProTheme {
-                val pendingLink by deepLink.collectAsStateWithLifecycle()
-                CryptoDivRootScreen(
-                    pendingDeepLink = pendingLink,
-                    onDeepLinkConsumed = { _deepLink.value = null },
-                )
-            }
+            val pendingLink by deepLink.collectAsStateWithLifecycle()
+            CryptoDivRootScreen(
+                pendingDeepLink = pendingLink,
+                onDeepLinkConsumed = { _deepLink.value = null },
+            )
         }
     }
 
@@ -103,10 +102,14 @@ private fun CryptoDivRootScreen(
     onDeepLinkConsumed: () -> Unit,
     updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
-    val context = LocalContext.current
+    val baseContext = LocalContext.current
+    val baseConfig = LocalConfiguration.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val updateState by updateViewModel.updateState.collectAsStateWithLifecycle()
+    val appLanguage by updateViewModel.appLanguage.collectAsStateWithLifecycle()
+    val chartBackgroundHex by updateViewModel.chartBackgroundHex.collectAsStateWithLifecycle()
+    val indicatorSettings by updateViewModel.indicatorSettings.collectAsStateWithLifecycle()
     val autoCheckUpdates by updateViewModel.autoCheckUpdates.collectAsStateWithLifecycle()
     val lastUpdateCheckMs by updateViewModel.lastUpdateCheckMs.collectAsStateWithLifecycle()
     val alertsEnabled by updateViewModel.alertsEnabled.collectAsStateWithLifecycle()
@@ -114,6 +117,23 @@ private fun CryptoDivRootScreen(
     val alertTimeframe by updateViewModel.alertTimeframe.collectAsStateWithLifecycle()
     val watchlistCount by updateViewModel.watchlistCount.collectAsStateWithLifecycle()
     val belledCoinsCount by updateViewModel.belledCoinsCount.collectAsStateWithLifecycle()
+
+    val effectiveLocale = remember(appLanguage, baseConfig) {
+        when (appLanguage) {
+            "ar" -> Locale.forLanguageTag("ar")
+            "en" -> Locale.forLanguageTag("en")
+            else -> baseConfig.locales[0] ?: Locale.getDefault()
+        }
+    }
+    val isArabic = effectiveLocale.language.equals("ar", ignoreCase = true)
+    val layoutDirection = if (isArabic) LayoutDirection.Rtl else LayoutDirection.Ltr
+    val localizedContext = remember(baseContext, effectiveLocale) {
+        val cfg = Configuration(baseContext.resources.configuration).apply {
+            setLocale(effectiveLocale)
+            setLayoutDirection(effectiveLocale)
+        }
+        baseContext.createConfigurationContext(cfg)
+    }
 
     LaunchedEffect(Unit) {
         updateViewModel.checkOnLaunch()
@@ -148,75 +168,88 @@ private fun CryptoDivRootScreen(
         }
     }
 
-    Scaffold(
-        containerColor = CryptoDivColors.Background,
-        bottomBar = {
-            NavigationBar(containerColor = CryptoDivColors.Surface) {
-                tabs.forEachIndexed { index, tab ->
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
-                        label = { Text(stringResource(tab.labelRes)) },
+    CompositionLocalProvider(
+        LocalContext provides localizedContext,
+        LocalLayoutDirection provides layoutDirection,
+    ) {
+        CryptoDivProTheme(isArabic = isArabic) {
+            Scaffold(
+                containerColor = CryptoDivColors.Background,
+                bottomBar = {
+                    NavigationBar(containerColor = CryptoDivColors.Surface) {
+                        tabs.forEachIndexed { index, tab ->
+                            NavigationBarItem(
+                                selected = selectedTab == index,
+                                onClick = { selectedTab = index },
+                                icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
+                                label = { Text(stringResource(tab.labelRes)) },
+                            )
+                        }
+                    }
+                },
+            ) { innerPadding ->
+                when (selectedTab) {
+                    0 -> ScannerScreen(
+                        onPairSelected = { symbol, timeframe ->
+                            selectedSymbol = symbol
+                            selectedTimeframeName = timeframe.name
+                            selectedTab = 1
+                        },
+                        modifier = Modifier.padding(innerPadding),
+                    )
+
+                    1 -> ChartScreen(
+                        symbol = selectedSymbol,
+                        timeframe = Timeframe.valueOf(selectedTimeframeName),
+                        modifier = Modifier.padding(innerPadding),
+                    )
+
+                    2 -> BacktestScreen(
+                        initialSymbol = selectedSymbol,
+                        initialTimeframe = Timeframe.valueOf(selectedTimeframeName),
+                        modifier = Modifier.padding(innerPadding),
+                    )
+
+                    else -> SettingsScreen(
+                        appLanguage = appLanguage,
+                        chartBackgroundHex = chartBackgroundHex,
+                        indicatorSettings = indicatorSettings,
+                        autoCheckUpdates = autoCheckUpdates,
+                        lastUpdateCheckMs = lastUpdateCheckMs,
+                        alertsEnabled = alertsEnabled,
+                        alertIntervalMinutes = alertIntervalMinutes,
+                        alertTimeframe = alertTimeframe,
+                        watchlistCount = watchlistCount,
+                        belledCoinsCount = belledCoinsCount,
+                        onLanguageChanged = updateViewModel::setAppLanguage,
+                        onChartBackgroundChanged = updateViewModel::setChartBackgroundHex,
+                        onSaveIndicatorSettings = updateViewModel::saveIndicatorSettings,
+                        onAutoCheckUpdatesChanged = updateViewModel::setAutoCheckUpdates,
+                        onAlertsEnabledChanged = { enabled -> updateViewModel.setAlertsEnabled(baseContext, enabled) },
+                        onAlertIntervalChanged = { mins -> updateViewModel.setAlertIntervalMinutes(baseContext, mins) },
+                        onAlertTimeframeChanged = updateViewModel::setAlertTimeframe,
+                        onCheckForUpdates = updateViewModel::checkManually,
+                        modifier = Modifier.padding(innerPadding),
                     )
                 }
             }
-        },
-    ) { innerPadding ->
-        when (selectedTab) {
-            0 -> ScannerScreen(
-                onPairSelected = { symbol, timeframe ->
-                    selectedSymbol = symbol
-                    selectedTimeframeName = timeframe.name
-                    selectedTab = 1
+
+            UpdateDialog(
+                state = updateState,
+                onDownload = updateViewModel::downloadAndInstall,
+                onCancelDownload = updateViewModel::cancelDownload,
+                onOpenInstallPermission = {
+                    baseContext.startActivity(updateViewModel.createUnknownSourcesSettingsIntent())
                 },
-                modifier = Modifier.padding(innerPadding),
-            )
-
-            1 -> ChartScreen(
-                symbol = selectedSymbol,
-                timeframe = Timeframe.valueOf(selectedTimeframeName),
-                modifier = Modifier.padding(innerPadding),
-            )
-
-            2 -> BacktestScreen(
-                initialSymbol = selectedSymbol,
-                initialTimeframe = Timeframe.valueOf(selectedTimeframeName),
-                modifier = Modifier.padding(innerPadding),
-            )
-
-            else -> SettingsScreen(
-                autoCheckUpdates = autoCheckUpdates,
-                lastUpdateCheckMs = lastUpdateCheckMs,
-                alertsEnabled = alertsEnabled,
-                alertIntervalMinutes = alertIntervalMinutes,
-                alertTimeframe = alertTimeframe,
-                watchlistCount = watchlistCount,
-                belledCoinsCount = belledCoinsCount,
-                onAutoCheckUpdatesChanged = updateViewModel::setAutoCheckUpdates,
-                onAlertsEnabledChanged = { enabled -> updateViewModel.setAlertsEnabled(context, enabled) },
-                onAlertIntervalChanged = { mins -> updateViewModel.setAlertIntervalMinutes(context, mins) },
-                onAlertTimeframeChanged = updateViewModel::setAlertTimeframe,
-                onCheckForUpdates = updateViewModel::checkManually,
-                modifier = Modifier.padding(innerPadding),
+                onRetry = { release ->
+                    if (release != null) {
+                        updateViewModel.downloadAndInstall(release)
+                    } else {
+                        updateViewModel.checkManually()
+                    }
+                },
+                onDismiss = updateViewModel::dismiss,
             )
         }
     }
-
-    UpdateDialog(
-        state = updateState,
-        onDownload = updateViewModel::downloadAndInstall,
-        onCancelDownload = updateViewModel::cancelDownload,
-        onOpenInstallPermission = {
-            context.startActivity(updateViewModel.createUnknownSourcesSettingsIntent())
-        },
-        onRetry = { release ->
-            if (release != null) {
-                updateViewModel.downloadAndInstall(release)
-            } else {
-                updateViewModel.checkManually()
-            }
-        },
-        onDismiss = updateViewModel::dismiss,
-    )
 }

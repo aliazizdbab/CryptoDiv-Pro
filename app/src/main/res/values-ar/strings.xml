@@ -97,4 +97,12 @@
     <string name="backtest_equity_curve">منحنى رأس المال</string>
     <string name="backtest_trades_header">قائمة الصفقات (%1$d)</string>
     <string name="backtest_no_trades">لم تظهر صفقات انفراج مؤكدة خلال النطاق الزمني المحدد.</string>
+
+    <string name="settings_appearance_section">اللغة والمظهر</string>
+    <string name="settings_language">لغة التطبيق</string>
+    <string name="lang_system">النظام</string>
+    <string name="settings_chart_theme">خلفية الشارت</string>
+    <string name="settings_indicators_section">معاملات المؤشرات والـ Pivots</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_reset">استعادة الافتراضي</string>
 </resources>

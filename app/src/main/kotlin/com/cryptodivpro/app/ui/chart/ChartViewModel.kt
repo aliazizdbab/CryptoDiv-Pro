@@ -2,6 +2,8 @@ package com.cryptodivpro.app.ui.chart
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cryptodivpro.app.data.preferences.AppPreferencesRepository
+import com.cryptodivpro.app.data.preferences.IndicatorSettings
 import com.cryptodivpro.app.data.remote.KlineStreamEvent
 import com.cryptodivpro.app.data.repository.DataFreshness
 import com.cryptodivpro.app.data.repository.MarketRepository
@@ -43,6 +45,7 @@ data class ChartUiState(
 @HiltViewModel
 class ChartViewModel @Inject constructor(
     private val marketRepository: MarketRepository,
+    private val preferences: AppPreferencesRepository,
     private val json: Json,
 ) : ViewModel() {
 
@@ -52,7 +55,26 @@ class ChartViewModel @Inject constructor(
     private var allCandles: List<Candle> = emptyList()
     private var liveStreamJob: Job? = null
     private var replayPlayJob: Job? = null
-    private var activeConfig: DivergenceConfig = DivergenceConfig()
+    private var activeIndicatorSettings: IndicatorSettings = IndicatorSettings()
+    private var activeConfig: DivergenceConfig = activeIndicatorSettings.toDivergenceConfig()
+
+    init {
+        viewModelScope.launch {
+            preferences.indicatorSettings.collect { settings ->
+                activeIndicatorSettings = settings
+                activeConfig = settings.toDivergenceConfig()
+                if (allCandles.isNotEmpty()) rebuildPayload(fitContent = false)
+            }
+        }
+        viewModelScope.launch {
+            preferences.chartBackgroundHex.collect { hex ->
+                if (_uiState.value.backgroundHex != hex) {
+                    _uiState.update { it.copy(backgroundHex = hex) }
+                    if (allCandles.isNotEmpty()) rebuildPayload(fitContent = false)
+                }
+            }
+        }
+    }
 
     fun loadChart(symbol: String, timeframe: Timeframe) {
         stopReplayPlayback()
@@ -270,6 +292,8 @@ class ChartViewModel @Inject constructor(
             visibleCandles = visibleCandles,
             config = activeConfig,
             backgroundHex = state.backgroundHex,
+            rsiOverbought = activeIndicatorSettings.rsiOverbought.toDouble(),
+            rsiOversold = activeIndicatorSettings.rsiOversold.toDouble(),
             showPositionBox = state.showPositionBoxes,
             fitContent = fitContent,
         )

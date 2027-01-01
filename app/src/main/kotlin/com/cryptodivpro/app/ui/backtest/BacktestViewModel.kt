@@ -2,17 +2,18 @@ package com.cryptodivpro.app.ui.backtest
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cryptodivpro.app.data.preferences.AppPreferencesRepository
 import com.cryptodivpro.app.data.repository.MarketRepository
 import com.cryptodivpro.quant.backtest.BacktestConfig
 import com.cryptodivpro.quant.backtest.BacktestEngine
 import com.cryptodivpro.quant.backtest.BacktestReport
-import com.cryptodivpro.quant.divergence.DivergenceConfig
 import com.cryptodivpro.quant.model.Timeframe
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -41,6 +42,7 @@ data class BacktestUiState(
 @HiltViewModel
 class BacktestViewModel @Inject constructor(
     private val marketRepository: MarketRepository,
+    private val preferences: AppPreferencesRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BacktestUiState())
@@ -87,13 +89,14 @@ class BacktestViewModel @Inject constructor(
         viewModelScope.launch {
             val endMs = System.currentTimeMillis()
             val startMs = endMs - state.rangePreset.days.toLong() * 24L * 60L * 60L * 1000L
+            val divConfig = preferences.indicatorSettings.first().toDivergenceConfig()
 
             val loaded = marketRepository.loadHistoricalRangeForBacktest(
                 symbol = symbol,
                 timeframe = state.timeframe,
                 startTimeMs = startMs,
                 endTimeMs = endMs,
-                warmupBars = 500,
+                warmupBars = divConfig.minWarmupCandles,
             )
 
             if (loaded.candles.isEmpty()) {
@@ -118,7 +121,7 @@ class BacktestViewModel @Inject constructor(
                         slippagePercent = slippage,
                         startTimeMs = startMs,
                         endTimeMs = endMs,
-                        divergenceConfig = DivergenceConfig(),
+                        divergenceConfig = divConfig,
                     ),
                 )
             }

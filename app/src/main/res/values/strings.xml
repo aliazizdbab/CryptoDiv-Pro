@@ -97,4 +97,12 @@
     <string name="backtest_equity_curve">Equity Curve</string>
     <string name="backtest_trades_header">Trades (%1$d)</string>
     <string name="backtest_no_trades">No confirmed divergence trades occurred in the selected date range.</string>
+
+    <string name="settings_appearance_section">Language &amp; Theme</string>
+    <string name="settings_language">App Language</string>
+    <string name="lang_system">System</string>
+    <string name="settings_chart_theme">Chart Background</string>
+    <string name="settings_indicators_section">Indicator &amp; Pivot Parameters</string>
+    <string name="action_save">Save</string>
+    <string name="action_reset">Reset Defaults</string>
 </resources>

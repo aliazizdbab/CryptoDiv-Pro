@@ -47,7 +47,7 @@ class DivergenceAlertWorker @AssistedInject constructor(
 
         val timeframe = preferences.alertTimeframe.first()
         val nowMs = System.currentTimeMillis()
-        val config = DivergenceConfig()
+        val config = preferences.indicatorSettings.first().toDivergenceConfig()
 
         // Prune sent-alert records older than 30 days to keep Room compact.
         sentAlertDao.pruneOlderThan(nowMs - THIRTY_DAYS_MS)

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.cryptodivpro.app.alerts.DivergenceAlertWorker
 import com.cryptodivpro.app.data.local.WatchlistDao
 import com.cryptodivpro.app.data.preferences.AppPreferencesRepository
+import com.cryptodivpro.app.data.preferences.IndicatorSettings
 import com.cryptodivpro.quant.model.Timeframe
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,6 +41,15 @@ class UpdateViewModel @Inject constructor(
 
     val alertTimeframe: StateFlow<Timeframe> = preferences.alertTimeframe
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Timeframe.H1)
+
+    val appLanguage: StateFlow<String> = preferences.appLanguage
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "system")
+
+    val chartBackgroundHex: StateFlow<String> = preferences.chartBackgroundHex
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "#131722")
+
+    val indicatorSettings: StateFlow<IndicatorSettings> = preferences.indicatorSettings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), IndicatorSettings())
 
     val watchlistCount: StateFlow<Int> = watchlistDao.observeAll()
         .map { it.size }
@@ -84,9 +94,19 @@ class UpdateViewModel @Inject constructor(
     }
 
     fun setAutoCheckUpdates(enabled: Boolean) {
-        viewModelScope.launch {
-            preferences.setAutoCheckUpdates(enabled)
-        }
+        viewModelScope.launch { preferences.setAutoCheckUpdates(enabled) }
+    }
+
+    fun setAppLanguage(lang: String) {
+        viewModelScope.launch { preferences.setAppLanguage(lang) }
+    }
+
+    fun setChartBackgroundHex(hex: String) {
+        viewModelScope.launch { preferences.setChartBackgroundHex(hex) }
+    }
+
+    fun saveIndicatorSettings(settings: IndicatorSettings) {
+        viewModelScope.launch { preferences.saveIndicatorSettings(settings) }
     }
 
     fun setAlertsEnabled(context: Context, enabled: Boolean) {
@@ -111,9 +131,7 @@ class UpdateViewModel @Inject constructor(
     }
 
     fun setAlertTimeframe(timeframe: Timeframe) {
-        viewModelScope.launch {
-            preferences.setAlertTimeframe(timeframe)
-        }
+        viewModelScope.launch { preferences.setAlertTimeframe(timeframe) }
     }
 
     fun createUnknownSourcesSettingsIntent(): Intent =
