@@ -20,6 +20,8 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,10 +29,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.cryptodivpro.app.ui.settings.SettingsScreen
 import com.cryptodivpro.app.ui.theme.CryptoDivColors
 import com.cryptodivpro.app.ui.theme.CryptoDivProTheme
+import com.cryptodivpro.app.ui.updater.UpdateDialog
+import com.cryptodivpro.app.updater.UpdateViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -52,7 +63,31 @@ private data class NavTab(
 )
 
 @Composable
-private fun CryptoDivRootScreen() {
+private fun CryptoDivRootScreen(
+    updateViewModel: UpdateViewModel = hiltViewModel(),
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val updateState by updateViewModel.updateState.collectAsStateWithLifecycle()
+    val autoCheckUpdates by updateViewModel.autoCheckUpdates.collectAsStateWithLifecycle()
+    val lastUpdateCheckMs by updateViewModel.lastUpdateCheckMs.collectAsStateWithLifecycle()
+    val watchlistCount by updateViewModel.watchlistCount.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        updateViewModel.checkOnLaunch()
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                updateViewModel.resumeInstallAfterPermission()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val tabs = listOf(
         NavTab(R.string.nav_scanner, Icons.Filled.Radar),
         NavTab(R.string.nav_chart, Icons.Filled.CandlestickChart),
@@ -76,31 +111,59 @@ private fun CryptoDivRootScreen() {
             }
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
-                color = CryptoDivColors.Accent,
+        when (selectedTab) {
+            3 -> SettingsScreen(
+                autoCheckUpdates = autoCheckUpdates,
+                lastUpdateCheckMs = lastUpdateCheckMs,
+                watchlistCount = watchlistCount,
+                onAutoCheckUpdatesChanged = updateViewModel::setAutoCheckUpdates,
+                onCheckForUpdates = updateViewModel::checkManually,
+                modifier = Modifier.padding(innerPadding),
             )
-            Text(
-                text = stringResource(tabs[selectedTab].labelRes),
-                style = MaterialTheme.typography.titleMedium,
-                color = CryptoDivColors.TextPrimary,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            Text(
-                text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                style = MaterialTheme.typography.bodySmall,
-                color = CryptoDivColors.TextMuted,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+
+            else -> Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = CryptoDivColors.Accent,
+                )
+                Text(
+                    text = stringResource(tabs[selectedTab].labelRes),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = CryptoDivColors.TextPrimary,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Text(
+                    text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = CryptoDivColors.TextMuted,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
     }
+
+    UpdateDialog(
+        state = updateState,
+        onDownload = updateViewModel::downloadAndInstall,
+        onCancelDownload = updateViewModel::cancelDownload,
+        onOpenInstallPermission = {
+            context.startActivity(updateViewModel.createUnknownSourcesSettingsIntent())
+        },
+        onRetry = { release ->
+            if (release != null) {
+                updateViewModel.downloadAndInstall(release)
+            } else {
+                updateViewModel.checkManually()
+            }
+        },
+        onDismiss = updateViewModel::dismiss,
+    )
 }

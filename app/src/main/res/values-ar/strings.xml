@@ -4,4 +4,42 @@
     <string name="nav_chart">الشارت</string>
     <string name="nav_backtest">الباكتيست</string>
     <string name="nav_settings">الإعدادات</string>
+
+    <string name="settings_updates_section">تحديثات التطبيق</string>
+    <string name="settings_app_version">الإصدار المثبّت</string>
+    <string name="settings_check_updates">التحقق من التحديثات</string>
+    <string name="settings_auto_check_title">فحص تلقائي عند الفتح ويومياً</string>
+    <string name="settings_last_checked">آخر فحص: %1$s</string>
+    <string name="settings_never_checked">لم يتم الفحص بعد</string>
+    <string name="settings_alerts_section">تنبيهات الخلفية والبيانات</string>
+    <string name="settings_battery_notice">قد يؤخر وضع توفير البطارية في أندرويد (Doze) تنبيهات الخلفية الخاصة بـ WorkManager.</string>
+    <string name="settings_watchlist_saved_count">عدد العملات المحفوظة في المفضلة: %1$d</string>
+
+    <string name="update_checking_title">جاري التحقق من التحديثات</string>
+    <string name="update_checking_body">جاري الاتصال بإصدارات GitHub…</string>
+    <string name="update_up_to_date_title">التطبيق محدّث</string>
+    <string name="update_up_to_date_body">الإصدار الحالي CryptoDiv Pro v%1$s (رقم %2$d) هو الأحدث.</string>
+    <string name="update_available_title">تحديث جديد متاح: v%1$s</string>
+    <string name="update_release_notes">ملاحظات الإصدار</string>
+    <string name="update_confirm_notice">يتم التحقق من التحديث عبر بصمة SHA-256 وشهادة التوقيع. قد يطلب نظام أندرويد موافقتك لإتمام التثبيت.</string>
+    <string name="update_action_download">تنزيل وتثبيت</string>
+    <string name="update_downloading_title">جاري تنزيل v%1$s</string>
+    <string name="update_verifying_title">جاري التحقق من الملف</string>
+    <string name="update_verifying_body">التحقق من بصمة SHA-256 واسم الحزمة وشهادة التوقيع…</string>
+    <string name="update_permission_title">السماح بتثبيت التحديثات</string>
+    <string name="update_permission_body">يرجى تفعيل إذن «تثبيت التطبيقات غير المعروفة» لتطبيق CryptoDiv Pro من إعدادات أندرويد، ثم العودة لإكمال التثبيت.</string>
+    <string name="update_open_settings">فتح الإعدادات</string>
+    <string name="update_installing_title">تجهيز المثبّت</string>
+    <string name="update_installing_body">جاري تمرير ملف التحديث الموثّق إلى PackageInstaller. يرجى تأكيد نافذة النظام عند ظهورها.</string>
+    <string name="update_installed_title">تم تثبيت التحديث</string>
+    <string name="update_installed_body">اكتمل تثبيت التحديث بنجاح.</string>
+    <string name="update_cancelled_title">تم إلغاء التحديث</string>
+    <string name="update_cancelled_body">تم إلغاء التنزيل أو التثبيت.</string>
+    <string name="update_error_title">فشل التحديث</string>
+
+    <string name="action_ok">حسناً</string>
+    <string name="action_later">لاحقاً</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_close">إغلاق</string>
 </resources>
