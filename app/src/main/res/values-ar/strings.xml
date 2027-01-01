@@ -82,4 +82,19 @@
     <string name="settings_belled_coins_count">العملات المفعّل لها الجرس: %1$d من أصل %2$d في المفضلة</string>
     <string name="settings_alert_interval">فترة الفحص الدوري (الحد الأدنى 15 دقيقة)</string>
     <string name="settings_alert_timeframe">الإطار الزمني للتنبيهات</string>
+
+    <string name="backtest_symbol">الزوج (USDT)</string>
+    <string name="backtest_fee_pct">العمولة % / جانب</string>
+    <string name="backtest_slippage_pct">الانزلاق %</string>
+    <string name="backtest_rules_note">الدخول عند افتتاح الشمعة التالية للتأكيد؛ وقف الخسارة خلف الـ Pivot مع هامش ATR؛ وإذا تحقق SL و TP في نفس الشمعة يُحسب SL.</string>
+    <string name="backtest_run_button">تشغيل الباكتيست</string>
+    <string name="backtest_metric_trades">الصفقات</string>
+    <string name="backtest_metric_win_rate">نسبة الفوز</string>
+    <string name="backtest_metric_net_return">صافي العائد</string>
+    <string name="backtest_metric_profit_factor">معامل الربح</string>
+    <string name="backtest_metric_max_dd">أقصى تراجع</string>
+    <string name="backtest_metric_final_equity">رأس المال النهائي</string>
+    <string name="backtest_equity_curve">منحنى رأس المال</string>
+    <string name="backtest_trades_header">قائمة الصفقات (%1$d)</string>
+    <string name="backtest_no_trades">لم تظهر صفقات انفراج مؤكدة خلال النطاق الزمني المحدد.</string>
 </resources>

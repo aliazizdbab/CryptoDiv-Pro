@@ -185,6 +185,57 @@ class MarketRepository @Inject constructor(
     }
 
     /**
+     * Loads paginated historical candles covering `[startTimeMs - warmupBars * interval, endTimeMs]`
+     * so BacktestEngine always warms up indicators before the evaluation window begins.
+     */
+    suspend fun loadHistoricalRangeForBacktest(
+        symbol: String,
+        timeframe: Timeframe,
+        startTimeMs: Long,
+        endTimeMs: Long,
+        warmupBars: Int = 500,
+    ): CandleLoadResult = withContext(Dispatchers.IO) {
+        val fetchStart = (startTimeMs - warmupBars.toLong() * timeframe.intervalMs).coerceAtLeast(0L)
+        val nowMs = System.currentTimeMillis()
+        val collected = LinkedHashMap<Long, Candle>()
+
+        try {
+            var cursor = fetchStart
+            var pages = 0
+            while (cursor < endTimeMs && pages < 12) {
+                val rows = api.getKlines(
+                    symbol = symbol.uppercase(),
+                    interval = timeframe.apiValue,
+                    limit = 1000,
+                    startTimeMs = cursor,
+                    endTimeMs = endTimeMs,
+                )
+                if (rows.isEmpty()) break
+                val parsed = rows.mapNotNull { BinanceKlineParser.parseRow(it, nowMs) }
+                if (parsed.isEmpty()) break
+                for (c in parsed) {
+                    collected[c.openTimeMs] = c
+                }
+                val lastOpen = parsed.last().openTimeMs
+                if (lastOpen <= cursor || parsed.size < 1000) break
+                cursor = lastOpen + timeframe.intervalMs
+                pages++
+            }
+            val sorted = collected.values.sortedBy { it.openTimeMs }
+            CandleLoadResult(candles = sorted, freshness = DataFreshness.LIVE)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val cached = candleDao.getCandles(symbol.uppercase(), timeframe.apiValue).map { it.toDomain() }
+            CandleLoadResult(
+                candles = cached,
+                freshness = if (e is IOException) DataFreshness.OFFLINE else DataFreshness.ERROR,
+                errorMessage = e.localizedMessage ?: "Failed to fetch historical candles.",
+            )
+        }
+    }
+
+    /**
      * Streams live kline updates for [symbol]/[timeframe], persisting closed candles to Room and
      * triggering a REST gap-fill automatically whenever the WebSocket reconnects.
      */

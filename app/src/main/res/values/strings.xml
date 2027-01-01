@@ -82,4 +82,19 @@
     <string name="settings_belled_coins_count">Belled coins: %1$d of %2$d watchlist coins</string>
     <string name="settings_alert_interval">Background check interval (15m minimum)</string>
     <string name="settings_alert_timeframe">Alert timeframe</string>
+
+    <string name="backtest_symbol">Symbol (USDT)</string>
+    <string name="backtest_fee_pct">Fee % / side</string>
+    <string name="backtest_slippage_pct">Slippage %</string>
+    <string name="backtest_rules_note">Entry at next candle open after confirmation; SL beyond pivot + ATR buffer; if SL &amp; TP hit in the same candle, SL is counted.</string>
+    <string name="backtest_run_button">Run Backtest</string>
+    <string name="backtest_metric_trades">Trades</string>
+    <string name="backtest_metric_win_rate">Win Rate</string>
+    <string name="backtest_metric_net_return">Net Return</string>
+    <string name="backtest_metric_profit_factor">Profit Factor</string>
+    <string name="backtest_metric_max_dd">Max Drawdown</string>
+    <string name="backtest_metric_final_equity">Final Equity</string>
+    <string name="backtest_equity_curve">Equity Curve</string>
+    <string name="backtest_trades_header">Trades (%1$d)</string>
+    <string name="backtest_no_trades">No confirmed divergence trades occurred in the selected date range.</string>
 </resources>

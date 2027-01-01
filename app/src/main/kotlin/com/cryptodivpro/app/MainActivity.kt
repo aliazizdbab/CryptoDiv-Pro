@@ -40,6 +40,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cryptodivpro.app.alerts.AlertNotificationHelper
+import com.cryptodivpro.app.ui.backtest.BacktestScreen
 import com.cryptodivpro.app.ui.chart.ChartScreen
 import com.cryptodivpro.app.ui.scanner.ScannerScreen
 import com.cryptodivpro.app.ui.settings.SettingsScreen
@@ -178,7 +179,13 @@ private fun CryptoDivRootScreen(
                 modifier = Modifier.padding(innerPadding),
             )
 
-            3 -> SettingsScreen(
+            2 -> BacktestScreen(
+                initialSymbol = selectedSymbol,
+                initialTimeframe = Timeframe.valueOf(selectedTimeframeName),
+                modifier = Modifier.padding(innerPadding),
+            )
+
+            else -> SettingsScreen(
                 autoCheckUpdates = autoCheckUpdates,
                 lastUpdateCheckMs = lastUpdateCheckMs,
                 alertsEnabled = alertsEnabled,
@@ -193,33 +200,6 @@ private fun CryptoDivRootScreen(
                 onCheckForUpdates = updateViewModel::checkManually,
                 modifier = Modifier.padding(innerPadding),
             )
-
-            else -> Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "$selectedSymbol • ${Timeframe.valueOf(selectedTimeframeName).apiValue}",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = CryptoDivColors.Accent,
-                )
-                Text(
-                    text = stringResource(tabs[selectedTab].labelRes),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = CryptoDivColors.TextPrimary,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                Text(
-                    text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = CryptoDivColors.TextMuted,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
         }
     }
 
